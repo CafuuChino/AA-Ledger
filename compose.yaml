@@ -1,0 +1,46 @@
+name: aa-ledger
+services:
+  ledger:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOST: 0.0.0.0
+      PORT: '8080'
+      DATA_DIR: /app/storage
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      LEDGER_TIMEZONE: ${LEDGER_TIMEZONE:-Asia/Shanghai}
+    ports:
+      - '${BIND_IP:-127.0.0.1}:${PORT:-8080}:8080'
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 8s
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    depends_on:
+      ledger:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - '${CADDY_BIND_IP:-0.0.0.0}:80:80'
+      - '${CADDY_BIND_IP:-0.0.0.0}:443:443'
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy-config:/config
+volumes:
+  storage:
+    name: ${VOLUME_NAME:-aa-ledger-storage}
+  certificates:
+  caddy-config:

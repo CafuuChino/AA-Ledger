@@ -1,0 +1,8 @@
+node_modules/
+dist/
+storage/
+.env
+*.log
+.vite/
+*.tsbuildinfo
+.idea/
