@@ -177,7 +177,7 @@ async function deleteSaved() {
     </header>
     <div v-if="problem" class="notice" role="alert">{{ problem }} <button type="button" class="link" :disabled="pending || app.busy" @click="refresh">刷新账本</button></div>
     <form @submit.prevent="submit(false)">
-      <fieldset class="expense-layout" :disabled="pending || app.busy">
+      <fieldset class="expense-layout" :class="{ recording: index === undefined }" :disabled="pending || app.busy">
         <section class="fields stack" aria-label="支出信息">
           <label>支出总额（元）<input v-model="amountText" type="text" inputmode="decimal" class="major-amount" placeholder="0.00" required :aria-invalid="!!amount.error"></label>
           <small v-if="amount.error" class="danger">{{ amount.error }}</small>
@@ -281,4 +281,9 @@ h2, h3, .hint, dl, dd { margin: 0; }
   .expense-layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); grid-template-areas: 'fields picker' 'review picker'; grid-template-rows: auto 1fr; column-gap: 1.6rem; }
 }
 @container picker (min-width: 26rem) { .person-grid[data-columns='auto'] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 799px) {
+  .expense-layout.recording { grid-template-areas: 'review' 'fields' 'picker'; }
+  .recording .exact { order: 1; }
+  .recording .actions button { padding-inline: .5rem; }
+}
 </style>
