@@ -7,6 +7,7 @@ import { matches } from './utils.ts'
 import { expenseFlows, inputMoney, makePicker, personLabel } from './entryView.ts'
 import { byDirectory, directoryGroups, useGroupFolds } from './peopleView.ts'
 import { useEntryWriter } from './useEntryWriter.ts'
+import GroupFoldButton from './GroupFoldButton.vue'
 
 const props = defineProps<{ index?: number; copy?: Entry }>()
 const emit = defineEmits<{ saved: []; another: []; cancel: [] }>()
@@ -41,6 +42,7 @@ const sections = computed(() => {
   }
   return result
 })
+const foldableGroups = computed(() => sections.value.flatMap(({ group }) => group === null ? [] : group))
 const term = computed(() => search.value.trim())
 const visible = computed(() => {
   if (!term.value) return sections.value
@@ -209,6 +211,7 @@ async function deleteSaved() {
                 <small v-if="directory.get(name)?.archived">已归档</small>
                 <small v-else-if="directory.get(name)?.unlisted">未加入通讯录</small>
               </button>
+              <GroupFoldButton v-if="group === null && !term && foldableGroups.length" v-model="collapsed" :groups="foldableGroups" class="fold-all" />
             </div>
           </template>
           <p v-if="!visible.length" class="muted hint">没有匹配项。可直接输入完整姓名，添加到本次支出。</p>
@@ -252,12 +255,13 @@ h2, h3, .hint, dl, dd { margin: 0; }
 .hint { font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .expense-layout { display: grid; grid-template-areas: 'fields' 'picker' 'review'; align-items: start; gap: 1.25rem; border: 0; padding: 0; margin: 1.15rem 0 0; min-width: 0; }
 .fields { grid-area: fields; min-width: 0; }
-.fields label { display: grid; gap: .35rem; min-width: 0; }
+.fields label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; min-width: 0; }
 .fields input, .fields textarea, .add-line input { width: 100%; min-width: 0; box-sizing: border-box; }
 .major-amount { font-size: 1.65rem; font-variant-numeric: tabular-nums; font-weight: 650; }
 .picker { grid-area: picker; container: picker / inline-size; display: grid; gap: .65rem; min-width: 0; align-content: start; }
 .add-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .45rem; }
 .person-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.fold-all { grid-column: 2 / -1; justify-self: end; align-self: center; }
 .person-grid[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .person { display: grid; align-content: center; gap: .25rem; min-height: 3.7rem; padding: .4rem; overflow-wrap: anywhere; line-height: 1.25; }
 .person span, .person small { font-size: .8rem; }
@@ -282,6 +286,9 @@ h2, h3, .hint, dl, dd { margin: 0; }
 }
 @container picker (min-width: 26rem) { .person-grid[data-columns='auto'] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 799px) {
+  .expense-layout { grid-template-columns: minmax(0, 1fr); }
+  .fields input[type=date] { -webkit-appearance: none; appearance: none; min-inline-size: 0; font-size: 16px; }
+  .fields input[type=date]::-webkit-date-and-time-value { text-align: left; }
   .expense-layout.recording { grid-template-areas: 'review' 'fields' 'picker'; }
   .recording .exact { order: 1; }
   .recording .actions button { padding-inline: .5rem; }

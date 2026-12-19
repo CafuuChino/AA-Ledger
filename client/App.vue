@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ask, notify, useLedger } from './app.ts'
 import Login from './Login.vue'
 import Brand from './Brand.vue'
@@ -9,6 +9,13 @@ const app = useLedger()
 const loaded = ref(false)
 const loadError = ref('')
 const more = ref(false)
+const showTop = ref(false)
+function updateTopButton() {
+  showTop.value = window.scrollY > window.innerHeight
+}
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+}
 const panels = {
   record: defineAsyncComponent(() => import('./Record.vue')),
   ledger: defineAsyncComponent(() => import('./Ledger.vue')),
@@ -35,9 +42,16 @@ async function logout() {
   try { await app.logout() } catch (error) { notify(error) }
 }
 onMounted(async () => {
+  updateTopButton()
+  window.addEventListener('scroll', updateTopButton, { passive: true })
+  window.addEventListener('resize', updateTopButton)
   try { await app.resume() } catch (error) {
     if (error instanceof Error && error.message !== '会话已过期，请重新登录') loadError.value = error.message
   } finally { loaded.value = true }
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', updateTopButton)
+  window.removeEventListener('resize', updateTopButton)
 })
 watch(() => app.locked, value => {
   document.body.classList.toggle('locked', value)
@@ -63,6 +77,9 @@ watch(() => app.locked, value => {
         <button class="exit-btn link" @click="logout">退出登录</button>
       </div>
     </header>
+    <button v-if="showTop && !more" type="button" class="back-top" aria-label="一键返回顶部" title="一键返回顶部" @click="scrollToTop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 14l7-7 7 7M12 7v14" /></svg>
+    </button>
     <div v-if="more" class="more-overlay" @click.self="more = false">
       <div class="panel stack more-sheet"><strong>更多</strong>
         <button @click="select('data')">数据管理</button><button @click="select('settings')">系统设置</button>

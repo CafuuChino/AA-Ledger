@@ -7,6 +7,7 @@ import { byDirectory, compactView, directoryGroups, useDetailNavigation, useGrou
 import { useListDrag } from './useListDrag.ts'
 import ContactEditor from './ContactEditor.vue'
 import DirectoryRow from './DirectoryRow.vue'
+import GroupFoldButton from './GroupFoldButton.vue'
 import ManageGroups from './ManageGroups.vue'
 import OrderList from './OrderList.vue'
 
@@ -32,6 +33,7 @@ const sections = computed(() => {
   // Keep every destination reachable when the user searches for a single contact.
   return query.value.trim() && !visible.value.length ? [] : directoryGroups(app.state.groups, visible.value)
 })
+const foldableGroups = computed(() => sections.value.map(([group]) => group))
 const { host, from, over, begin, stop } = useListDrag(moveContact)
 const destination = computed(() => {
   if (from.value === null || over.value < 0) return
@@ -103,7 +105,10 @@ function reorder(orderedVisible: string[]) {
         <div class="tabs" aria-label="联系人分类"><button v-for="[key, text] in tabs" :key="key" type="button" :class="{ active: key === tab }" :aria-pressed="key === tab" @click="tab = key">{{ text }}</button></div>
         <label class="search"><span>查找联系人</span><input v-model="query" type="search" placeholder="姓名、别名或拼音首字母"></label>
         <template v-if="tab === 'all'">
-          <small v-if="app.state.groups.length && visible.length" class="muted">拖动姓名旁的手柄到目标分组，即可调整分组。</small>
+          <div v-if="app.state.groups.length || visible.length" class="fold-actions">
+            <small v-if="app.state.groups.length && visible.length" class="muted">拖动姓名旁的手柄到目标分组，即可调整分组。</small>
+            <GroupFoldButton v-if="!query.trim()" v-model="collapsed" :groups="foldableGroups" />
+          </div>
           <div v-if="sections.length" ref="host" class="stack">
             <div v-for="([group, people], index) in sections" :key="group" class="section" :data-drop-index="index" :class="{ 'drop-target': destination === group }">
               <button type="button" class="group-heading" :aria-expanded="Boolean(query.trim()) || !collapsed.has(group)" :disabled="Boolean(query.trim())" @click="toggleGroup(group)">
@@ -152,6 +157,8 @@ function reorder(orderedVisible: string[]) {
 }
 .page-heading p, .directory p { margin: .25rem 0 0; }
 .search { display: grid; gap: .3rem; }
+.fold-actions { display: flex; align-items: center; gap: .5rem; }
+.fold-actions button { flex: none; margin-left: auto; }
 .member { display: flex; align-items: center; border-radius: .5rem; user-select: none; }
 .member .directory-row { flex: 1; }
 .member.moving { background: var(--soft); cursor: grabbing; }
